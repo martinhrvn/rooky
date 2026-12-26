@@ -10,13 +10,13 @@ import {
   useProgress,
   useXp,
 } from '../../src/progress/store';
-import { BackgroundPicker, PICKER_INSET } from '../../src/ui/BackgroundPicker';
+import { BackgroundPicker, PICKER_INSET, pickerRect } from '../../src/ui/BackgroundPicker';
 import { DragGhost } from '../../src/ui/DragGhost';
 import { StickerCanvas } from '../../src/ui/StickerCanvas';
 import { StickerTray } from '../../src/ui/StickerTray';
 import { Text } from '../../src/ui/Text';
 import { XpBar } from '../../src/ui/XpBar';
-import { type Size, fitCanvas, visibleCentre } from '../../src/ui/canvasGeometry';
+import { type Size, fitCanvas, openSpot } from '../../src/ui/canvasGeometry';
 import { type Held, useCanvasRects, useDragState } from '../../src/ui/dragState';
 import { strings } from '../../src/ui/strings';
 import { colors, layout } from '../../src/ui/theme';
@@ -106,12 +106,15 @@ export default function StickersScreen() {
     },
     [placeSticker],
   );
-  const dropInMiddle = useCallback(
+  const placeTapped = useCallback(
     (stickerId: string) => {
-      // The middle of what she can see rather than of the picture: zoomed into
-      // a corner, the true centre is off screen and the tap reads as a miss.
-      const centre = visibleCentre(box, rects.view.value);
-      placeSticker(stickerId, centre.x, centre.y);
+      // Read from the store rather than from this render: two quick taps can
+      // both land before React catches up, and the second would then pick the
+      // same open spot as the first — the pile this is here to prevent.
+      const { activeProfileId, canvas } = useProgress.getState();
+      const placed = activeProfileId ? (canvas[activeProfileId]?.placements ?? []) : [];
+      const spot = openSpot(box, placed, rects.view.value, pickerRect(box));
+      placeSticker(stickerId, spot.x, spot.y);
       setHeld(null);
     },
     [placeSticker, box, rects.view],
@@ -191,7 +194,7 @@ export default function StickersScreen() {
             armed={(held?.fromKey ?? '') !== ''}
             onLift={liftFromTray}
             onPlace={place}
-            onDropInMiddle={dropInMiddle}
+            onTap={placeTapped}
             onCancel={cancelDrag}
           />
         </View>

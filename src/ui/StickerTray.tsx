@@ -53,7 +53,7 @@ interface TrayProps {
   readonly armed: boolean;
   readonly onLift: (stickerId: string, size: number) => void;
   readonly onPlace: (stickerId: string, x: number, y: number) => void;
-  readonly onDropInMiddle: (stickerId: string) => void;
+  readonly onTap: (stickerId: string) => void;
   readonly onCancel: () => void;
 }
 
@@ -119,7 +119,7 @@ function TrayItem({
   lifted,
   onLift,
   onPlace,
-  onDropInMiddle,
+  onTap,
   onCancel,
 }: Omit<TrayProps, 'album' | 'heldId' | 'armed'> & {
   readonly stickerId: string;
@@ -159,7 +159,7 @@ function TrayItem({
           view: rects.view.value,
         });
         if (drop.kind === 'canvas') scheduleOnRN(onPlace, stickerId, drop.x, drop.y);
-        else if (drop.kind === 'middle') scheduleOnRN(onDropInMiddle, stickerId);
+        else if (drop.kind === 'tap') scheduleOnRN(onTap, stickerId);
       })
       // `onFinalize`, not `onEnd`: a pan the `ScrollView` cancels never ends,
       // and a cancel that skipped this would strand the ghost on screen.
@@ -178,11 +178,11 @@ function TrayItem({
     const tap = Gesture.Tap()
       .maxDistance(TAP_SLOP)
       .onEnd((_e, success) => {
-        if (success) scheduleOnRN(onDropInMiddle, stickerId);
+        if (success) scheduleOnRN(onTap, stickerId);
       });
 
     return Gesture.Exclusive(pan, tap);
-  }, [stickerId, drag, rects, onLift, onPlace, onDropInMiddle, onCancel]);
+  }, [stickerId, drag, rects, onLift, onPlace, onTap, onCancel]);
 
   return (
     <GestureDetector gesture={gesture}>
