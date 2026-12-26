@@ -421,6 +421,36 @@ grounds float over the picture's corner instead of sitting under it: a row in
 the layout costs the picture its height all day for a control she touches once
 a week, and over the corner it costs a thumbnail.
 
+**The drawer is sorted by what a thing is, and its tabs jump rather than
+filter.** `src/content/stickers/groups.ts` files OpenMoji's subgroups under
+eight kinds a child would sort by, `src/ui/trayLayout.ts` is the pure layout,
+and `StickerTray` draws them as compartments on one sideways strip.
+
+- **Everything she owns is on the strip, always.** A tab only slides it along.
+  Showing one kind at a time would hide most of what she won behind a control
+  she has to know about, and leave the drawer nearly empty for her first month.
+  With a small album there is nowhere to slide to, so the compartment *hops*,
+  and a tab is never a press that did nothing.
+- **It scrolls sideways so that it says there is more.** Two full rows scrolling
+  down looked finished: ten stickers and a hundred and twenty were the same
+  picture. A compartment cut off at the edge is the whole affordance.
+- **All eight tabs are always there, in the same place**, dimmed when she has
+  none of that kind. Position is how she finds one again, so append a kind
+  rather than reordering them, and keep the emblem fixed rather than using the
+  first one she won. The open tab is shown by *shape* (it stands up and joins
+  the drawer), never an action colour.
+- **The tabs are not part of the bin.** `trayRef` is on the drawer alone, so
+  they are the neutral strip between the picture's bottom edge and the place
+  that removes things: a sticker dropped on them goes back on the picture.
+- **The drawer opens on the newest sticker**, and slides to the next when it is
+  won. Sorting by kind means it is no longer at the end, and it is the one she
+  came for.
+- **Kinds are never stored.** Refile a subgroup freely; `groups.test.ts` fails
+  on one that is filed nowhere, including the excluded ones, because she may
+  own a sticker from before it was dropped.
+- **The title and the XP bar share a line on this screen** because that is the
+  height the tabs stand in. Splitting them again takes it from the picture.
+
 - **Placements are normalised, and the canvas has a fixed aspect**
   (`CANVAS_ASPECT`, 3:4) with the sticker size a fraction of its width
   (`STICKER_FRACTION`). Both halves are needed for the same promise: a picture

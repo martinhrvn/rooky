@@ -25,8 +25,8 @@ import { colors, layout } from '../../src/ui/theme';
 /**
  * Her stickers, and the picture she makes out of them.
  *
- * The tray along the bottom is what the album used to be — a wrapped grid of
- * everything she has won — except that now the stickers come *off* it. That is
+ * The tray along the bottom is what the album used to be — everything she has
+ * won, sorted into kinds — except that now the stickers come *off* it. That is
  * the whole change: a shelf is something you look at once, and a picture is
  * something you come back to.
  *
@@ -149,7 +149,9 @@ export default function StickersScreen() {
       <Animated.View ref={rects.hostRef} style={styles.host}>
         <View style={styles.header}>
           <Text variant="title">{strings.stickers.title}</Text>
-          <XpBar xp={xp} height={18} />
+          <View style={styles.bar}>
+            <XpBar xp={xp} height={18} />
+          </View>
         </View>
 
         {/* No screen-level ScrollView: the tray scrolls inside itself, and a
@@ -215,12 +217,17 @@ export default function StickersScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   host: { flex: 1 },
+  // One line, not two: the height the title used to take is what the drawer's
+  // tabs stand in, so the picture did not pay for them.
   header: {
-    gap: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
     paddingHorizontal: layout.screenPadding,
     paddingTop: 8,
     paddingBottom: 10,
   },
+  bar: { flex: 1 },
   // The canvas is centred in everything the header and the tray leave, and
   // deliberately ignores `layout.contentWidth`: that cap suits stacks of
   // cards, and this screen's picture is its board.

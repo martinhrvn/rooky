@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import Animated, {
   type AnimatedRef,
   type MeasuredDimensions,
@@ -48,11 +48,12 @@ export interface DragState {
 }
 
 export function useDragState(): DragState {
-  return {
-    x: useSharedValue(0),
-    y: useSharedValue(0),
-    overTray: useSharedValue(0),
-  };
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const overTray = useSharedValue(0);
+  // One object for the life of the screen. Every sticker's gesture is built
+  // from it, so a fresh one each render would rebuild every gesture each time.
+  return useMemo(() => ({ x, y, overTray }), [x, y, overTray]);
 }
 
 /**
@@ -113,5 +114,8 @@ export function useCanvasRects(): CanvasRects {
     host.value = toRect(measure(hostRef));
   }, [canvasRef, trayRef, hostRef, canvas, tray, host]);
 
-  return { canvasRef, trayRef, hostRef, canvas, tray, host, box, view, sync };
+  return useMemo(
+    () => ({ canvasRef, trayRef, hostRef, canvas, tray, host, box, view, sync }),
+    [canvasRef, trayRef, hostRef, canvas, tray, host, box, view, sync],
+  );
 }
