@@ -1,13 +1,7 @@
 import * as Haptics from 'expo-haptics';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -32,11 +26,8 @@ import {
   PILE_HEIGHT,
   PILE_PAD,
   SLOT,
-  pileAt,
   pileBoxes,
-  scrollToPile,
   scrollToSticker,
-  stripWidth,
 } from './trayLayout';
 
 /**
@@ -51,10 +42,34 @@ import {
 const LIFT_MS = 200;
 
 const TRAY_ART = 44;
-/** A tab is as wide as an eighth of the screen allows, and no wider than this. */
+/** A tab is as wide as a ninth of the screen allows, and no wider than this. */
 const TAB_H = 46;
 const TAB_MAX_W = 76;
 const TAB_ART = 32;
+
+/**
+ * Which compartments the drawer is showing, and how many times she has asked.
+ *
+ * `hop` counts presses, so pressing the same tab twice answers twice. It is
+ * zero whenever the drawer went back to everything by itself, because then
+ * nobody pressed anything and nothing should jump.
+ */
+interface Shown {
+  readonly id: StickerGroupId | 'all';
+  readonly hop: number;
+}
+const EVERYTHING: Shown = { id: 'all', hop: 0 };
+
+/**
+ * What is drawn on the "all" tab: four of the other tabs, small.
+ *
+ * The same idea as a ground's swatch — what she presses is a miniature of what
+ * she gets — and it is the only tab with more than one thing on it, which is
+ * what "all of them" looks like to someone who cannot read the word.
+ */
+const ALL_EMBLEMS = (['animals', 'food', 'vehicles', 'play'] as const).map(
+  (id) => STICKER_KINDS.find((k) => k.id === id)!.emblem,
+);
 
 interface TrayProps {
   readonly album: readonly string[];
@@ -71,18 +86,18 @@ interface TrayProps {
 }
 
 /**
- * Her stickers: a drawer along the bottom, sorted into kinds, with a tab for
- * each kind standing up along its top edge.
+ * Her stickers: a drawer along the bottom, sorted into kinds, with a tab along
+ * its top edge for everything and then one for each kind.
  *
  * It is also the bin: a placed sticker dragged back onto the drawer comes off
  * the picture. That is the only way to remove one, and it is deliberate —
  * there is no button that could clear anything by accident, and dragging it
  * back out puts it straight back.
  *
- * **The tabs jump, they do not filter.** Everything she owns is one strip, and
- * a tab only slides it along. A drawer that showed one kind at a time would
- * hide seven eighths of what she won behind a control she has to know about,
- * and would look nearly empty for the whole of her first month.
+ * **A kind's tab shows only that kind; the first tab shows everything.** The
+ * drawer goes back to everything by itself, on a new sticker and whenever she
+ * leaves the screen, so a drawer that looks nearly empty is only ever one she
+ * has just asked for and never one she finds.
  */
 export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: TrayProps) {
   const reduced = useReducedMotion();
@@ -92,35 +107,10 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
   const boxes = useMemo(() => pileBoxes(piles), [piles]);
 
   const strip = useRef<ScrollView>(null);
-  const [viewport, setViewport] = useState(0);
-  const [scrolledTo, setScrolledTo] = useState<StickerGroupId | null>(null);
-
-  /**
-   * The tab she pressed, until she next moves the strip herself.
-   *
-   * The last few compartments can never slide all the way to the leading edge,
-   * so going by scroll position alone would light a different tab from the one
-   * under her finger. `hop` counts presses, so pressing the same one twice
-   * answers twice.
-   */
-  const [pressed, setPressed] = useState<{ id: StickerGroupId; hop: number } | null>(null);
-  const [holding, setHolding] = useState(false);
-  const fits = stripWidth(boxes) <= viewport;
-  // A strip that opened at its very start has never scrolled, so nothing has
-  // said where it is yet.
-  const inView = scrolledTo ?? pileAt(boxes, 0, viewport);
-  const active = fits ? null : holding && pressed ? pressed.id : inView;
-
-  const jumpTo = (id: StickerGroupId) => {
-    tick();
-    setPressed((was) => ({ id, hop: (was?.hop ?? 0) + 1 }));
-    setHolding(true);
-    strip.current?.scrollTo({ x: scrollToPile(boxes, id), animated: !reduced });
-  };
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setScrolledTo(pileAt(boxes, e.nativeEvent.contentOffset.x, viewport));
-  };
+  const [wanted, setWanted] = useState<Shown>(EVERYTHING);
+  // Falls back rather than showing an empty drawer with every tab lying down:
+  // switching player can take away the last sticker of the kind on show.
+  const shown = piles.some((p) => p.id === wanted.id) ? wanted.id : 'all';
 
   // The newest sticker is the one she came here for, and sorting by kind means
   // it no longer lies at the end. So the drawer opens on it, and slides to the
@@ -137,7 +127,7 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
   }, [newest, boxes, piles, reduced]);
   useEffect(() => {
     owed.current = true;
-    setHolding(false);
+    setWanted(EVERYTHING);
     reveal();
     // Only for a new sticker: `reveal` also changes with the motion setting,
     // and that is no reason to move the drawer under her.
@@ -150,6 +140,32 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
     owed.current = false;
     opened.current = true;
   };
+
+  const show = (id: Shown['id']) => {
+    // Not with a sticker in the air: this would put away the compartment it
+    // was lifted from, from under the finger holding it.
+    if (heldId !== '') return;
+    tick();
+    // She has said what she wants to look at, which outranks a slide to the
+    // newest sticker that is still waiting for the strip to change length.
+    owed.current = false;
+    setWanted((was) => ({ id, hop: was.hop + 1 }));
+    // Always from the front, and at once: what is on the strip has changed, so
+    // there is nothing to slide past on the way.
+    strip.current?.scrollTo({ x: 0, animated: false });
+  };
+
+  // Every visit starts from everything. On the way out rather than on the way
+  // in, so she never sees it change.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        owed.current = true;
+        setWanted(EVERYTHING);
+      },
+      [],
+    ),
+  );
 
   // Reacts only while a sticker from the *picture* is in the air. A tray that
   // lit up as she pulled a sticker out of it would be saying "drop it here to
@@ -171,17 +187,30 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
   return (
     <Animated.View style={bumpStyle}>
       <View style={styles.tabs} accessibilityRole="tablist">
+        <KindTab
+          label={strings.stickers.canvas.kind(strings.stickers.allKinds, album.length)}
+          empty={album.length === 0}
+          active={shown === 'all'}
+          onPress={() => show('all')}
+        >
+          <View style={styles.allArt}>
+            {ALL_EMBLEMS.map((emblem) => (
+              <StickerArt key={emblem} id={emblem} size={TAB_ART / 2} />
+            ))}
+          </View>
+        </KindTab>
         {STICKER_KINDS.map(({ id, emblem }) => {
           const count = piles.find((p) => p.id === id)?.stickerIds.length ?? 0;
           return (
             <KindTab
               key={id}
-              emblem={emblem}
               label={strings.stickers.canvas.kind(strings.stickers.kinds[id], count)}
               empty={count === 0}
-              active={active === id}
-              onPress={() => jumpTo(id)}
-            />
+              active={shown === id}
+              onPress={() => show(id)}
+            >
+              <StickerArt id={emblem} size={TAB_ART} />
+            </KindTab>
           );
         })}
       </View>
@@ -202,17 +231,14 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.strip}
-            onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
             onContentSizeChange={onContentSizeChange}
-            onScroll={onScroll}
-            onScrollBeginDrag={() => setHolding(false)}
-            scrollEventThrottle={32}
           >
             {piles.map(({ id, stickerIds }, i) => (
               <Pile
                 key={id}
                 width={boxes[i].width}
-                hop={pressed?.id === id ? pressed.hop : 0}
+                hidden={shown !== 'all' && shown !== id}
+                hop={wanted.hop}
                 alone={stickerIds.length === 1}
               >
                 {stickerIds.map((stickerId, j) => (
@@ -246,24 +272,24 @@ export function StickerTray({ album, drag, rects, heldId, armed, ...handlers }: 
 /**
  * One tab along the drawer's top edge, with the kind drawn on it.
  *
- * All eight are always there and always in the same place, because position is
+ * All nine are always there and always in the same place, because position is
  * how she finds one again. A kind she has none of is dimmed, like everything
  * else in the app that is not hers yet. The one she is looking at stands up
  * and joins the drawer, which is shape rather than colour: `theme.actions`
  * spends its colours on what a button does, and this is only a place.
  */
 function KindTab({
-  emblem,
   label,
   empty,
   active,
   onPress,
+  children,
 }: {
-  readonly emblem: string;
   readonly label: string;
   readonly empty: boolean;
   readonly active: boolean;
   readonly onPress: () => void;
+  readonly children: React.ReactNode;
 }) {
   return (
     <Pressable
@@ -274,9 +300,7 @@ function KindTab({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && styles.tabPressed]}
     >
-      <View style={{ opacity: empty ? 0.35 : 1 }}>
-        <StickerArt id={emblem} size={TAB_ART} />
-      </View>
+      <View style={{ opacity: empty ? 0.35 : 1 }}>{children}</View>
     </Pressable>
   );
 }
@@ -284,17 +308,22 @@ function KindTab({
 /**
  * One compartment of the drawer.
  *
- * Hops when its tab is pressed. With a small album everything is already in
- * view and there is nowhere to scroll to, so without this a tab would do
- * nothing at all — and the hop says *these ones* in either case.
+ * Hops when a tab that shows it is pressed. Pressing the tab that is already
+ * open changes nothing in the drawer, so without this it would be a press that
+ * did nothing at all.
+ *
+ * Put away with `display` rather than unmounted: with a full album, building
+ * a hundred stickers again on every press of "all" is a wait she would feel.
  */
 function Pile({
   width,
+  hidden,
   hop,
   alone,
   children,
 }: {
   readonly width: number;
+  readonly hidden: boolean;
   readonly hop: number;
   /** One sticker sits in the middle, rather than above a hole. */
   readonly alone: boolean;
@@ -304,20 +333,22 @@ function Pile({
   const lift = useSharedValue(0);
 
   useEffect(() => {
-    if (hop === 0 || reduced) return;
+    if (hop === 0 || hidden || reduced) return;
     lift.value = withSequence(withTiming(-PILE_GAP, { duration: 110 }), withSpring(0, pieceSpring));
-  }, [hop, reduced, lift]);
+  }, [hop, hidden, reduced, lift]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
 
   return (
-    <Animated.View style={[styles.pile, alone && styles.pileAlone, { width }, style]}>
+    <Animated.View
+      style={[styles.pile, alone && styles.pileAlone, { width }, hidden && styles.pileHidden, style]}
+    >
       {children}
     </Animated.View>
   );
 }
 
-/** Memoised: scrolling lights tabs, and that must not redraw every sticker. */
+/** Memoised: pressing a tab must not redraw every sticker in the drawer. */
 const TrayItem = memo(function TrayItem({
   stickerId,
   drag,
@@ -435,6 +466,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   tabActive: { backgroundColor: colors.surface, borderColor: colors.surfaceEdge },
+  allArt: { width: TAB_ART, flexDirection: 'row', flexWrap: 'wrap' },
   tabPressed: { transform: [{ translateY: 2 }] },
   tray: {
     height: PILE_HEIGHT + 2 * PILE_GAP + 2,
@@ -463,6 +495,7 @@ const styles = StyleSheet.create({
     alignContent: 'flex-start',
   },
   pileAlone: { justifyContent: 'center' },
+  pileHidden: { display: 'none' },
   slot: {
     width: SLOT,
     height: SLOT,
