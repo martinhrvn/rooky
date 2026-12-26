@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AchievementToasts } from '../src/ui/AchievementToast';
 import { StickerChoiceDialog } from '../src/ui/StickerChoiceDialog';
+import { loadSounds } from '../src/ui/sounds';
 import { colors } from '../src/ui/theme';
 
 // Hold the splash until the fonts are ready, so nothing renders in the system
@@ -33,6 +34,10 @@ export default function RootLayout() {
     // goes away.
     if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded, fontError]);
+
+  useEffect(() => {
+    loadSounds();
+  }, []);
 
   if (!fontsLoaded && !fontError) return null;
 

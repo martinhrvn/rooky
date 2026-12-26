@@ -480,8 +480,8 @@ const NUDGE_MS = 260;
  * blooms and goes says "I heard that, and it was nothing" without claiming a
  * move happened.
  *
- * Deliberately visual only. The haptics already mean "that worked" — a buzz
- * here would say the opposite of the truth.
+ * Deliberately visual only. The haptics and the sounds already mean "that
+ * worked" — either one here would say the opposite of the truth.
  */
 function TapNudge({ square, cell }: { square: Square; cell: number }) {
   const progress = useSharedValue(0);

@@ -131,6 +131,18 @@ to if this is ever regenerated: **no faces on the pieces**, because the app has
 no characters (see the note on the shelf in AGENTS.md's Design section), and
 nothing pastel — the palette was pastel once and read as a toddler's toy.
 
+## Sounds — `assets/sounds/*.wav`
+
+| | |
+|---|---|
+| **Files** | every sound in the app |
+| **Origin** | Synthesised by `scripts/build-sounds.mjs`, with no samples |
+| **Licence** | Ours, under the app's MIT licence |
+
+No third-party obligation, and nothing to credit. **Edit the script and re-run
+it; never touch the files by hand** — the next run reverts anything done to
+them. They are uncompressed on purpose; `src/ui/sounds.ts` says why.
+
 ## What is deliberately *not* used
 
 - **[lila](https://github.com/lichess-org/lila) level data** (AGPL-3.0) — we follow

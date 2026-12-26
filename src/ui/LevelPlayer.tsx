@@ -20,6 +20,8 @@ import { GoalBadge } from './GoalBadge';
 import { IconButton } from './IconButton';
 import { MoveDots } from './MoveDots';
 import { PromotionChoice } from './PromotionChoice';
+import { moveSound } from './soundCues';
+import { playSound } from './sounds';
 import { strings } from './strings';
 import { colors, layout } from './theme';
 import { ThreatArrows } from './ThreatArrows';
@@ -203,9 +205,15 @@ export function LevelPlayer({
   useEffect(() => {
     const before = previous.current;
     previous.current = state;
-    if (!onMove || !state.lastMove || state.moves <= before.moves) return;
-    onMove(describeMove(before.board, state));
-  }, [state, onMove]);
+    if (!state.lastMove || state.moves <= before.moves) return;
+    playSound(
+      moveSound(before.board, state.lastMove, {
+        taken: state.stars.length < before.stars.length,
+        collected: level.stars.length - state.stars.length,
+      }),
+    );
+    onMove?.(describeMove(before.board, state));
+  }, [state, onMove, level.stars.length]);
 
   useEffect(() => {
     if (state.phase !== 'won') return;
@@ -259,11 +267,16 @@ export function LevelPlayer({
     // and goes back to the square it was taken on.
     const moved = state.lastMove;
     const home = moved && moved.to === to ? moved.from : to;
-    const strike = setTimeout(() => setPunished(movePiece(state.board, from, to)), PUNISH_DELAY_MS);
+    const strike = setTimeout(() => {
+      setPunished(movePiece(state.board, from, to));
+      playSound('take');
+    }, PUNISH_DELAY_MS);
     const back = setTimeout(() => {
       setPunished(null);
       setRestored(home);
       setState(rewind);
+      // Set down again, and it sounds like it: here it is, safe.
+      playSound('move');
     }, REWIND_DELAY_MS);
 
     return () => {
@@ -297,7 +310,10 @@ export function LevelPlayer({
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(() => {});
     onStranded?.();
-    const timer = setTimeout(() => setState(rewind), STRANDED_REWIND_MS);
+    const timer = setTimeout(() => {
+      setState(rewind);
+      playSound('move');
+    }, STRANDED_REWIND_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, level.danger]);

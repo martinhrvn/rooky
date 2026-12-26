@@ -192,7 +192,26 @@ describe('migrating from version 6', () => {
   });
 });
 
+describe('migrating from version 7', () => {
+  /** v7 made no sound at all. */
+  const v7 = { ...v1, chase: { p1: { race: 2, hunt: 1 } } };
+  const migrated = migrateProgress(structuredClone(v7), 7);
+
+  it('switches the sound on', () => {
+    expect(migrated.soundOn).toBe(true);
+  });
+
+  it('leaves the chase as it was', () => {
+    expect(migrated.chase).toEqual({ p1: { race: 2, hunt: 1 } });
+  });
+});
+
 describe('migrating from the current version', () => {
+  it('leaves the sound off for a house that turned it off', () => {
+    expect(migrateProgress({ ...v1, soundOn: false }, PROGRESS_VERSION).soundOn).toBe(false);
+  });
+
+
   it('passes a current payload through untouched', () => {
     const current = {
       ...v1,

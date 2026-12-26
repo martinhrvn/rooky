@@ -130,6 +130,7 @@ src/content/    level data, world metadata, ordering
 src/progress/   selectors.ts (pure unlock/progress) + zustand store on AsyncStorage
 src/ui/         Board, Celebration, PathNode, TierRank, Shelf, icons, theme, strings
 src/ui/toys/    the objects on the home shelf
+assets/sounds/  built by scripts/build-sounds.mjs, never edited by hand
 mockups/        static HTML design mockups, not shipped
 app/            expo-router screens; app/(tabs)/ is the four in the nav bar
 ```
@@ -369,6 +370,41 @@ catalogue and every pure part of it; nothing there imports React or the store.
   already dims for locked in `PathNode`, `PieceTile` and `TierRank`. Do not add
   a blur dependency for this; one visual language for locked is worth more than
   a truer effect.
+
+## Sound
+
+Short knocks and chimes, no music. `src/ui/soundCues.ts` decides which sound a
+moment makes (pure, tested), `src/ui/sounds.ts` plays it, and
+`scripts/build-sounds.mjs` draws every one of them from scratch.
+
+- **There is no sound for a mistake.** Sound follows the rule the haptics
+  already had: it means "that happened", never "that was wrong". A tap that
+  changed nothing and a wrong square in board setup stay silent, a lost chase
+  adds nothing to the move that lost it, and a capture is the same two knocks
+  whether she takes or is taken. A sad noise would be the red cross this app
+  does not have.
+- **Two instruments: wood and a marimba.** Wood is a piece meeting the board (or
+  a toy its plank), the marimba is something earned. A sticker is neither and
+  gets its own small pop. Buttons are silent, or the sounds that mean something
+  would be lost among the ones that do not.
+- **Every pitched note is from one C major pentatonic scale**, because the
+  stars, an achievement and the sticker can all sound over each other. A new
+  one from outside the scale will clash on a screen nobody thought to test.
+- **Stars climb.** The first star of a level is the first note and so on up, and
+  the win card's three slams are the first three.
+- **The switch is in settings and belongs to the device** (`soundOn`, schema
+  v8), the one setting not kept per profile: it is turned off because of the
+  room, and switching player must not turn it back on. The phone's silent switch
+  wins over it, and `mixWithOthers` leaves the house's music playing.
+- **Play through `playSound`, never a player directly.** It holds the switch,
+  swallows a missing speaker, and waits for the rewind before replaying — the
+  seek is asynchronous and `play` is not, so side by side iOS starts a sound
+  from its own end.
+- **`expo-audio` also records, and brings the permissions for it.** Its manifest
+  asks for the microphone and two foreground services, and `PRIVACY.md` promises
+  none of that. `blockedPermissions` in `app.json` is what keeps the promise;
+  the plugin's `recordAudioAndroid: false` alone does not, because the library's
+  own manifest is merged in regardless. Do not remove it as redundant.
 
 ## The canvas
 

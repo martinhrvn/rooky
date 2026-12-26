@@ -39,6 +39,7 @@ import { BoardFrame, frameWidthFor } from './BoardFrame';
 import { Halo } from './GoalBadge';
 import { IconButton } from './IconButton';
 import { pieceArt } from './pieces';
+import { playSound } from './sounds';
 import { strings } from './strings';
 import { colors, layout, pieceSpring } from './theme';
 import { WinDialog } from './WinDialog';
@@ -178,9 +179,11 @@ export function SetupPlayer({
       setState(after);
       setBloom((b) => ({ square: sq, tick: (b?.tick ?? 0) + 1 }));
       buzz(Haptics.ImpactFeedbackStyle.Light);
+      playSound('move');
 
       if (isComplete(after)) {
         setWave(true);
+        playSound('wave');
         // A beat to look at the finished board before the card covers it.
         timers.current.push(
           setTimeout(() => {

@@ -278,6 +278,11 @@ export const strings = {
     title: 'Settings',
     difficulty: 'Difficulty',
     difficultyHelp: 'How far the levels go. Lowering this hides the harder ones without losing anything already earned.',
+    sound: 'Sound',
+    soundHelp:
+      'Knocks and chimes as pieces move and stars are won. For everyone who plays on this device.',
+    soundOn: 'On',
+    soundOff: 'Off',
     player: 'Player',
     playerHelp:
       'Pick a face for this player. The name is shown only to you, so you can tell profiles apart.',

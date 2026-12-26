@@ -18,6 +18,7 @@ import { Text } from '../../src/ui/Text';
 import { XpBar } from '../../src/ui/XpBar';
 import { type Size, fitCanvas, visibleCentre } from '../../src/ui/canvasGeometry';
 import { type Held, useCanvasRects, useDragState } from '../../src/ui/dragState';
+import { playSound } from '../../src/ui/sounds';
 import { strings } from '../../src/ui/strings';
 import { colors, layout } from '../../src/ui/theme';
 
@@ -103,6 +104,7 @@ export default function StickersScreen() {
     (stickerId: string, x: number, y: number) => {
       placeSticker(stickerId, x, y);
       setHeld(null);
+      playSound('stick');
     },
     [placeSticker],
   );
@@ -113,6 +115,7 @@ export default function StickersScreen() {
       const centre = visibleCentre(box, rects.view.value);
       placeSticker(stickerId, centre.x, centre.y);
       setHeld(null);
+      playSound('stick');
     },
     [placeSticker, box, rects.view],
   );
@@ -120,6 +123,7 @@ export default function StickersScreen() {
     (key: string, x: number, y: number) => {
       movePlacement(key, x, y);
       setHeld(null);
+      playSound('stick');
     },
     [movePlacement],
   );
@@ -127,6 +131,7 @@ export default function StickersScreen() {
     (key: string) => {
       removePlacement(key);
       setHeld(null);
+      playSound('peel');
       // Nothing may keep a ring around a sticker that is no longer there.
       setSelectedKey((current) => (current === key ? '' : current));
     },

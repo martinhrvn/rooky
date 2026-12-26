@@ -25,6 +25,8 @@ import { BoardFrame, frameWidthFor } from './BoardFrame';
 import { Halo } from './GoalBadge';
 import { IconButton } from './IconButton';
 import { pieceArt } from './pieces';
+import { moveSound } from './soundCues';
+import { playSound } from './sounds';
 import { strings } from './strings';
 import { colors, elevation, layout } from './theme';
 import { WinDialog } from './WinDialog';
@@ -147,6 +149,17 @@ export function ChasePlayer({
     [side],
   );
 
+  // Every move, hers and the computer's, sounds the same way: which one it was
+  // is something she can see, and a different sound for being taken would be a
+  // sound for losing.
+  const previous = useRef(game);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = game;
+    if (!game.lastMove || game.lastMove === before.lastMove) return;
+    playSound(moveSound(before.board, game.lastMove));
+  }, [game]);
+
   // The end of a game: a beat, then the card. Guarded, so a re-run of the
   // effect can never pay the win twice.
   const reported = useRef(false);
@@ -154,7 +167,11 @@ export function ChasePlayer({
     if (game.phase !== 'won' && game.phase !== 'lost') return;
     if (reported.current) return;
     reported.current = true;
-    if (game.phase === 'won') onWin();
+    if (game.phase === 'won') {
+      onWin();
+      // With the ripple, not with the move: the knock first, then the board's answer.
+      later(() => playSound('wave'), RIPPLE_START_MS);
+    }
     buzz(game.phase === 'won' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
     later(() => setEnded(true), END_DELAY_MS);
     // Once per game: the phase only ever becomes won or lost once.

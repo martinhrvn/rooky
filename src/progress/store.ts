@@ -63,6 +63,7 @@ interface ProgressStore extends PersistedProgress {
   renameProfile: (id: string, name: string) => void;
   setProfileAvatar: (id: string, avatarId: AvatarId) => void;
   setMaxTier: (tier: Tier) => void;
+  setSoundOn: (on: boolean) => void;
   selectProfile: (id: string) => void;
   deleteProfile: (id: string) => void;
   resetProgress: () => void;
@@ -221,6 +222,11 @@ export function migrateProgress(persisted: unknown, version: number): PersistedP
     state = { ...state, chase: state.chase ?? {} };
   }
 
+  // v7 was silent. Sound arrives switched on, or nobody would know it had.
+  if (version < 8) {
+    state = { ...state, soundOn: state.soundOn ?? true };
+  }
+
   return state;
 }
 
@@ -262,6 +268,8 @@ export const useProgress = create<ProgressStore>()(
        */
       setProfileAvatar: (id, avatarId) =>
         set((s) => ({ profiles: s.profiles.map((p) => (p.id === id ? { ...p, avatarId } : p)) })),
+
+      setSoundOn: (soundOn) => set({ soundOn }),
 
       setMaxTier: (tier) =>
         set((s) => ({
@@ -583,6 +591,7 @@ export const useProgress = create<ProgressStore>()(
         canvas,
         setup,
         chase,
+        soundOn,
       }) => ({
         activeProfileId,
         profiles,
@@ -596,6 +605,7 @@ export const useProgress = create<ProgressStore>()(
         canvas,
         setup,
         chase,
+        soundOn,
       }),
       migrate: migrateProgress,
       onRehydrateStorage: () => (state) => state?.markHydrated(),
