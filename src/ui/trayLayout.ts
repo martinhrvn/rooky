@@ -1,6 +1,6 @@
 /**
  * The pure half of the sticker drawer: where each compartment lies along the
- * strip, and so where a tab has to scroll to.
+ * strip, and so where to scroll to for one sticker.
  *
  * Worked out rather than measured. Every slot is the same size, so a position
  * is arithmetic — and arithmetic is right on the first frame, where a dozen
@@ -34,40 +34,6 @@ export function pileBoxes<Id extends string>(
     x += width + PILE_GAP;
     return box;
   });
-}
-
-/** How long the whole strip is, both end gaps included. */
-export function stripWidth(boxes: readonly PileBox[]): number {
-  const last = boxes[boxes.length - 1];
-  return last ? last.x + last.width + PILE_GAP : 0;
-}
-
-/**
- * The compartment she is looking at: the one under the strip's leading edge.
- *
- * Two exceptions, and both are the strip being honest. Scrolled right to the
- * end it is the last one, because the last few can never reach the leading
- * edge and would otherwise never light their tab. And when the whole strip is
- * in view it is none of them: she is looking at everything.
- */
-export function pileAt<Id extends string>(
-  boxes: readonly PileBox<Id>[],
-  scrollX: number,
-  viewport: number,
-): Id | null {
-  const total = stripWidth(boxes);
-  if (viewport <= 0 || total <= viewport) return null;
-  if (scrollX >= total - viewport - 1) return boxes[boxes.length - 1].id;
-  // Half a slot of grace: a compartment with only a sliver of its last sticker
-  // showing is one she has already scrolled past.
-  const edge = scrollX + SLOT / 2;
-  return (boxes.find((b) => edge < b.x + b.width) ?? boxes[boxes.length - 1]).id;
-}
-
-/** Where to scroll so a compartment starts at the leading edge. */
-export function scrollToPile(boxes: readonly PileBox[], id: string): number {
-  const box = boxes.find((b) => b.id === id);
-  return box ? Math.max(0, box.x - PILE_GAP) : 0;
 }
 
 /**

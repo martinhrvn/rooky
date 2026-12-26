@@ -220,6 +220,8 @@ export const strings = {
     /** Nothing earned yet — shown in the drawer where the stickers would be. */
     empty: 'Play to win stickers',
 
+    /** The drawer's first tab. Read aloud, never drawn. */
+    allKinds: 'All',
     /** The kinds the drawer is sorted into. Read aloud, never drawn. */
     kinds: {
       animals: 'Animals',

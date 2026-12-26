@@ -421,20 +421,24 @@ grounds float over the picture's corner instead of sitting under it: a row in
 the layout costs the picture its height all day for a control she touches once
 a week, and over the corner it costs a thumbnail.
 
-**The drawer is sorted by what a thing is, and its tabs jump rather than
-filter.** `src/content/stickers/groups.ts` files OpenMoji's subgroups under
-eight kinds a child would sort by, `src/ui/trayLayout.ts` is the pure layout,
-and `StickerTray` draws them as compartments on one sideways strip.
+**The drawer is sorted by what a thing is, with a tab for everything and one
+for each kind.** `src/content/stickers/groups.ts` files OpenMoji's subgroups
+under eight kinds a child would sort by, `src/ui/trayLayout.ts` is the pure
+layout, and `StickerTray` draws them as compartments on one sideways strip.
 
-- **Everything she owns is on the strip, always.** A tab only slides it along.
-  Showing one kind at a time would hide most of what she won behind a control
-  she has to know about, and leave the drawer nearly empty for her first month.
-  With a small album there is nowhere to slide to, so the compartment *hops*,
-  and a tab is never a press that did nothing.
+- **"All" is where the drawer always starts, and a kind is only ever asked
+  for.** A kind's tab puts the other compartments away; the first tab brings
+  them back. The drawer also goes back to everything by itself, on a new
+  sticker and whenever she leaves the screen, because a kind she has two of
+  looks like a drawer that lost the rest. Never remember the open tab.
+- **The "all" tab is four of the other tabs drawn small**, on the same idea as a
+  ground's swatch: what she presses is a miniature of what she gets.
+- **A tab is never a press that did nothing.** The compartments it shows *hop*,
+  which is the whole answer when that tab was already open.
 - **It scrolls sideways so that it says there is more.** Two full rows scrolling
   down looked finished: ten stickers and a hundred and twenty were the same
   picture. A compartment cut off at the edge is the whole affordance.
-- **All eight tabs are always there, in the same place**, dimmed when she has
+- **All nine tabs are always there, in the same place**, dimmed when she has
   none of that kind. Position is how she finds one again, so append a kind
   rather than reordering them, and keep the emblem fixed rather than using the
   first one she won. The open tab is shown by *shape* (it stands up and joins
