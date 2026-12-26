@@ -217,20 +217,34 @@ export const strings = {
     tada: 'Ta-da!',
     /** Shown above the three she picks from. */
     choose: 'Pick one!',
-    /** Nothing earned yet — shown down the tray where the stickers would be. */
+    /** Nothing earned yet — shown in the drawer where the stickers would be. */
     empty: 'Play to win stickers',
+
+    /** The kinds the drawer is sorted into. Read aloud, never drawn. */
+    kinds: {
+      animals: 'Animals',
+      nature: 'Nature',
+      food: 'Food',
+      vehicles: 'Things that go',
+      places: 'Places',
+      clothes: 'Clothes',
+      play: 'Play and music',
+      things: 'Things',
+    },
 
     /**
      * The picture she makes.
      *
      * Every one of these is an accessibility label and none of them is drawn:
-     * the tray is a column of stickers, the canvas is a picture, and a swatch
+     * the tray is a drawer of stickers, the canvas is a picture, and a swatch
      * is the scene it will give her drawn small. Nothing on this screen needs
      * a word to be understood, which is the point of it.
      */
     canvas: {
       area: 'Your picture',
       tray: 'Your stickers. Hold one to drag it onto the picture, or tap to put it in an open spot.',
+      /** A tab on the drawer: the kind, and how many of it she has. */
+      kind: (name: string, count: number) => (count > 0 ? `${name}, ${count}` : `${name}, none yet`),
       /** The closed picker: the ground she is on, and the way to the others. */
       grounds: (name: string) => `Background: ${name}. Tap to change it.`,
       /** Names a ground in the picker. */
