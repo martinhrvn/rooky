@@ -1,6 +1,6 @@
 # Privacy Policy for Rooky
 
-**Last updated: 14 August 2026**
+**Last updated: 26 December 2026**
 
 Rooky is a chess-teaching app for young children, published by Martin Harvan
 ("we", "us") for Android under the package name `eu.hrvn.rooky`.
@@ -30,8 +30,8 @@ the app's own private storage on the device:
 - **game progress** — which levels have been finished, stars earned, fewest
   moves, and experience points;
 - **rewards** — stickers collected and achievements unlocked;
-- **settings** — the difficulty ceiling set for each profile, and which profile
-  was last used.
+- **settings** — the difficulty ceiling set for each profile, whether sound is
+  on, and which profile was last used.
 
 This information stays on the device. It is not transmitted, backed up to us,
 shared, sold, or used for advertising or profiling. Other apps on the device

@@ -16,6 +16,7 @@ import { stickerById } from '../content/stickers';
 import { usePendingOffer, useProgress } from '../progress/store';
 import { Sparks } from './Celebration';
 import { StickerArt } from './StickerArt';
+import { playSound } from './sounds';
 import { Text } from './Text';
 import { strings } from './strings';
 import { colors, elevation, layout, rewardSpring } from './theme';
@@ -106,6 +107,7 @@ export function StickerChoiceDialog() {
 
   const choose = (id: string) => {
     if (choice) return;
+    playSound('sticker');
     if (reduced) {
       chooseSticker(id);
       return;

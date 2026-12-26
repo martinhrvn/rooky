@@ -12,6 +12,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 
 import { planks } from './shelf';
+import { playSound } from './sounds';
 import { strings } from './strings';
 import { Text } from './Text';
 import { colors, pieceSpring } from './theme';
@@ -109,6 +110,8 @@ function ToyOnShelf({ toy }: { toy: Toy }) {
   const press = () => {
     // A second tap mid-hop would open the screen twice.
     if (busy.current) return;
+    // A wooden thing on a wooden plank.
+    playSound('move');
     if (reduced) {
       toy.onPress();
       return;

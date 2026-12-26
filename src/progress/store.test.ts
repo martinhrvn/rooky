@@ -85,7 +85,7 @@ describe('the profile that opens on relaunch', () => {
       ...state(),
     } as never) as Record<string, unknown>;
 
-    for (const key of ['xp', 'counters', 'streaks', 'earned', 'album', 'pending', 'canvas', 'setup', 'chase']) {
+    for (const key of ['xp', 'counters', 'streaks', 'earned', 'album', 'pending', 'canvas', 'setup', 'chase', 'soundOn']) {
       expect(Object.keys(persisted), key).toContain(key);
     }
   });
@@ -117,6 +117,20 @@ describe('editing a profile', () => {
     state().setProfileAvatar(fox, 'dragon');
 
     expect(state().profiles.map((p) => p.avatarId)).toEqual(['dragon', 'owl']);
+  });
+});
+
+describe('the sound switch', () => {
+  it('belongs to the device, so no player can change it by arriving or leaving', () => {
+    state().createProfile('Fox', 'fox');
+    state().setSoundOn(false);
+
+    const owl = state().createProfile('Owl', 'owl');
+    expect(state().soundOn).toBe(false);
+
+    state().resetProgress();
+    state().deleteProfile(owl);
+    expect(state().soundOn).toBe(false);
   });
 });
 

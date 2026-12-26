@@ -8,7 +8,7 @@ export const DEFAULT_MAX_TIER: Tier = 3;
  * `migrate` in store.ts. This ships from day one on purpose: retrofitting
  * migrations later is how you end up wiping a kid's saved progress.
  */
-export const PROGRESS_VERSION = 7;
+export const PROGRESS_VERSION = 8;
 
 /**
  * Avatars, so a profile is recognisable without reading.
@@ -198,6 +198,13 @@ export interface PersistedProgress {
    * only ever goes up.
    */
   readonly chase: ByProfile<ChaseWon>;
+
+  /**
+   * Whether the app makes any sound. The one setting that is **not** per
+   * profile: a grown-up turns it off because of the room they are in, and
+   * handing the tablet to a sibling must not turn it back on.
+   */
+  readonly soundOn: boolean;
 }
 
 /** Rounds won on each side of the chase. */
@@ -221,4 +228,5 @@ export const emptyProgress: PersistedProgress = {
   canvas: {},
   setup: {},
   chase: {},
+  soundOn: true,
 };

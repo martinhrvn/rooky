@@ -12,6 +12,8 @@ import Animated, {
 
 import { CONFETTI_COUNT, Confetti, RewardStar, STAR_IMPACT_MS, STAR_STAGGER_MS } from './Celebration';
 import { XpBar } from './XpBar';
+import { starNote } from './soundCues';
+import { playSound } from './sounds';
 import { colors, elevation, layout } from './theme';
 
 /**
@@ -106,6 +108,17 @@ export function WinDialog({
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [skipped, reduced, xpBefore, xpAfter]);
+
+  // A note as each star hits, climbing. Here rather than in `RewardStar`
+  // because that settles at once under reduced motion, and someone who asked
+  // for less movement did not ask for less sound. A tap to skip stops them.
+  useEffect(() => {
+    if (skipped) return;
+    const notes = Array.from({ length: earned }, (_, i) =>
+      setTimeout(() => playSound(starNote(i)), STARS_AT_MS + STAR_STAGGER_MS * i + STAR_IMPACT_MS),
+    );
+    return () => notes.forEach(clearTimeout);
+  }, [earned, skipped]);
 
   const card = useSharedValue(reduced ? 1 : 0);
   const scrim = useSharedValue(reduced ? 1 : 0);

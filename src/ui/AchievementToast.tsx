@@ -15,6 +15,7 @@ import { useProgress } from '../progress/store';
 import { AchievementIcon } from './AchievementIcon';
 import { Text } from './Text';
 import { XpBar } from './XpBar';
+import { playSound } from './sounds';
 import { strings } from './strings';
 import { colors, elevation, layout, rewardSpring } from './theme';
 
@@ -25,6 +26,14 @@ const SHOW_MS = 2800;
 const FIRST_DELAY_MS = 900;
 
 const FILL_MS = 600;
+
+/**
+ * When the first one of a level is heard. It is on screen before the win card's
+ * stars start landing, and sounding then would put it in front of their three
+ * notes, so it waits for the last. The ones queued behind it have no stars to
+ * wait for and sound as they appear.
+ */
+const FIRST_SOUND_MS = 1000;
 
 /**
  * Announces achievements as they are earned, over whatever is on screen.
@@ -41,7 +50,9 @@ const FILL_MS = 600;
 export function AchievementToasts() {
   const settlement = useProgress((s) => s.lastSettlement);
   const clearSettlement = useProgress((s) => s.clearSettlement);
-  const [queue, setQueue] = useState<{ achievement: Achievement; from: number; to: number }[]>([]);
+  const [queue, setQueue] = useState<
+    { achievement: Achievement; from: number; to: number; soundAt: number }[]
+  >([]);
 
   useEffect(() => {
     if (!settlement) return;
@@ -53,10 +64,10 @@ export function AchievementToasts() {
     // copies of the same jump. The level's own XP is paid first.
     let running = settlement.xpBefore + (settlement.xp - sumXp(settlement.achievements));
     setQueue(
-      settlement.achievements.map((achievement) => {
+      settlement.achievements.map((achievement, i) => {
         const from = running;
         running += achievement.xp;
-        return { achievement, from, to: running };
+        return { achievement, from, to: running, soundAt: i === 0 ? FIRST_SOUND_MS : 0 };
       }),
     );
   }, [settlement, clearSettlement]);
@@ -77,6 +88,7 @@ export function AchievementToasts() {
         achievement={current.achievement}
         from={current.from}
         to={current.to}
+        soundAt={current.soundAt}
         onDismiss={() => setQueue((q) => q.slice(1))}
       />
     </SafeAreaView>
@@ -90,16 +102,24 @@ function Toast({
   achievement,
   from,
   to,
+  soundAt,
   onDismiss,
 }: {
   achievement: Achievement;
   from: number;
   to: number;
+  /** How long after appearing it is heard, in ms. */
+  soundAt: number;
   onDismiss: () => void;
 }) {
   const router = useRouter();
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(from);
+
+  useEffect(() => {
+    const timer = setTimeout(() => playSound('award'), soundAt);
+    return () => clearTimeout(timer);
+  }, [soundAt]);
 
   const drop = useSharedValue(0);
   useEffect(() => {

@@ -11,6 +11,7 @@ import { AvatarPicker } from '../src/ui/AvatarPicker';
 import { Button } from '../src/ui/Button';
 import { GrownUpGate } from '../src/ui/GrownUpGate';
 import { IconButton } from '../src/ui/IconButton';
+import { playSound } from '../src/ui/sounds';
 import { strings } from '../src/ui/strings';
 import { Text } from '../src/ui/Text';
 import { colors, elevation, layout, type as typeScale } from '../src/ui/theme';
@@ -30,6 +31,8 @@ export default function SettingsScreen() {
   const profile = useActiveProfile();
   const maxTier = useMaxTier();
   const setMaxTier = useProgress((s) => s.setMaxTier);
+  const soundOn = useProgress((s) => s.soundOn);
+  const setSoundOn = useProgress((s) => s.setSoundOn);
   const renameProfile = useProgress((s) => s.renameProfile);
   const setProfileAvatar = useProgress((s) => s.setProfileAvatar);
   const resetProgress = useProgress((s) => s.resetProgress);
@@ -77,22 +80,33 @@ export default function SettingsScreen() {
         <Section title={strings.settings.difficulty} help={strings.settings.difficultyHelp}>
           <View style={styles.choices}>
             {TIERS.map((tier) => (
-              <Pressable
+              <Choice
                 key={tier}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: tier === maxTier }}
+                label={strings.tiers[tier]}
+                selected={tier === maxTier}
                 onPress={() => setMaxTier(tier)}
-                style={({ pressed }) => [
-                  styles.choice,
-                  tier === maxTier && styles.choiceOn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text variant="label" color={tier === maxTier ? colors.inkOnAccent : colors.text}>
-                  {strings.tiers[tier]}
-                </Text>
-              </Pressable>
+              />
             ))}
+          </View>
+        </Section>
+
+        <Section title={strings.settings.sound} help={strings.settings.soundHelp}>
+          <View style={styles.choices}>
+            <Choice
+              label={strings.settings.soundOn}
+              selected={soundOn}
+              onPress={() => {
+                setSoundOn(true);
+                // Turning it on is answered by it, so an adult hears at once
+                // whether the phone's own volume is up.
+                playSound('star1');
+              }}
+            />
+            <Choice
+              label={strings.settings.soundOff}
+              selected={!soundOn}
+              onPress={() => setSoundOn(false)}
+            />
           </View>
         </Section>
 
@@ -240,6 +254,34 @@ function NameField({
       returnKeyType="done"
       style={styles.input}
     />
+  );
+}
+
+/** One of a row of options, exactly one of which is on. */
+function Choice({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.choice,
+        selected && styles.choiceOn,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text variant="label" color={selected ? colors.inkOnAccent : colors.text}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
