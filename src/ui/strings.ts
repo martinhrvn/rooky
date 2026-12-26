@@ -230,7 +230,7 @@ export const strings = {
      */
     canvas: {
       area: 'Your picture',
-      tray: 'Your stickers. Hold one to drag it onto the picture, or tap to drop it in the middle.',
+      tray: 'Your stickers. Hold one to drag it onto the picture, or tap to put it in an open spot.',
       /** The closed picker: the ground she is on, and the way to the others. */
       grounds: (name: string) => `Background: ${name}. Tap to change it.`,
       /** Names a ground in the picker. */

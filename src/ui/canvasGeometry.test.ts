@@ -14,6 +14,7 @@ import {
   fitCanvas,
   hitTest,
   normalise,
+  openSpot,
   resolvePlacedDrop,
   resolveTrayDrop,
   stickerSizeFor,
@@ -160,13 +161,79 @@ describe('a drop while she is zoomed in', () => {
     expect(there.y).toBeCloseTo(fraction.y);
   });
 
-  it('drops a tapped sticker where she is looking, not in the true centre', () => {
+  it('looks for room from where she is looking, not from the true centre', () => {
     const box = { width: 300, height: 400 };
     const centre = visibleCentre(box, view);
     // Panned right and up, so what she can see is left of and below middle.
     expect(centre.x).toBeLessThan(0.5);
     expect(centre.y).toBeGreaterThan(0.5);
     expect(visibleCentre(box, FIT)).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
+describe('where a tapped sticker goes', () => {
+  const box = { width: 300, height: 400 };
+  const picker: Rect = { x: 245, y: 334, width: 47, height: 58 };
+
+  const tapTimes = (n: number, view: Viewport = FIT, avoid: Rect | null = null) => {
+    const placed: { x: number; y: number; scale: number }[] = [];
+    for (let i = 0; i < n; i++) placed.push({ ...openSpot(box, placed, view, avoid), scale: 1 });
+    return placed;
+  };
+  const gap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot((a.x - b.x) * box.width, (a.y - b.y) * box.height);
+  const closest = (placed: readonly { x: number; y: number }[]) =>
+    Math.min(...placed.flatMap((a, i) => placed.slice(i + 1).map((b) => gap(a, b))));
+
+  it('is the middle of an empty picture', () => {
+    expect(openSpot(box, [])).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it('never covers one with the next while there is room', () => {
+    expect(closest(tapTimes(12))).toBeGreaterThanOrEqual(SIZE);
+  });
+
+  it('stays close to the middle rather than flying to an edge', () => {
+    const [first, second] = tapTimes(2);
+    expect(gap(first!, second!)).toBeLessThan(SIZE * 2);
+  });
+
+  it('gives a sticker she has made big the room it takes up', () => {
+    const big = { x: 0.5, y: 0.5, scale: 2 };
+    expect(gap(openSpot(box, [big]), big)).toBeGreaterThanOrEqual(SIZE * 1.5);
+  });
+
+  it('keeps moving around a picture that is already full', () => {
+    const placed = tapTimes(80);
+    expect(closest(placed)).toBeGreaterThan(SIZE / 4);
+  });
+
+  it('keeps all of the sticker in sight, however she is looking', () => {
+    for (const view of [
+      FIT,
+      { zoom: 2, panX: 60, panY: -40 },
+      clampViewport({ zoom: MAX_ZOOM, panX: 999, panY: 999 }, box),
+    ]) {
+      const middle = visibleCentre(box, view);
+      const placed = tapTimes(8, view);
+      for (const p of placed) {
+        const half = SIZE / 2 - 0.001;
+        expect(Math.abs(p.x - middle.x) * box.width + half).toBeLessThanOrEqual(150 / view.zoom);
+        expect(Math.abs(p.y - middle.y) * box.height + half).toBeLessThanOrEqual(200 / view.zoom);
+      }
+      // Tight at full zoom, but still never one exactly on another.
+      expect(closest(placed)).toBeGreaterThan(5);
+    }
+  });
+
+  it('never hides one under the control floating over the corner', () => {
+    for (const p of tapTimes(80, FIT, picker)) {
+      expect(hitTest(picker, p.x * box.width, p.y * box.height)).toBe(false);
+    }
+  });
+
+  it('answers with the middle before anything is laid out', () => {
+    expect(openSpot({ width: 0, height: 0 }, [])).toEqual({ x: 0.5, y: 0.5 });
   });
 });
 
@@ -229,12 +296,12 @@ describe('what a drag out of the tray meant', () => {
     expect(drop).toEqual({ kind: 'canvas', x: 0, y: 0 });
   });
 
-  it('drops one in the middle when the finger barely moved', () => {
+  it('counts as a tap when the finger barely moved', () => {
     // She held a sticker, meant to let go, and her hand shifted. That has to
     // put a sticker on the picture rather than do nothing at all.
     expect(
       resolveTrayDrop({ x: 40, y: 300, travelled: 3, canvas: CANVAS, stickerSize: SIZE, view: FIT }).kind,
-    ).toBe('middle');
+    ).toBe('tap');
   });
 
   it('does nothing for a long drag that ended off the picture', () => {

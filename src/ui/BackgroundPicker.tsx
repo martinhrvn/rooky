@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CANVAS_BACKGROUNDS, backgroundById } from './canvasBackgrounds';
-import { CANVAS_ASPECT } from './canvasGeometry';
+import { CANVAS_ASPECT, type Rect, type Size } from './canvasGeometry';
 import { strings } from './strings';
 import { colors, elevation, layout } from './theme';
 
@@ -13,6 +13,8 @@ import { colors, elevation, layout } from './theme';
  */
 const SWATCH_H = 44;
 const SWATCH_W = Math.round(SWATCH_H * CANVAS_ASPECT);
+const SHELL_PADDING = 6;
+const SHELL_BORDER = 1;
 
 /**
  * The grounds, floating over the corner of the picture they change.
@@ -105,12 +107,12 @@ const styles = StyleSheet.create({
   shell: {
     backgroundColor: colors.surface,
     borderRadius: 12,
-    borderWidth: 1,
+    borderWidth: SHELL_BORDER,
     borderColor: colors.surfaceEdge,
     ...elevation('lifted'),
   },
-  closed: { padding: 6 },
-  row: { gap: 6, padding: 6, alignItems: 'center' },
+  closed: { padding: SHELL_PADDING },
+  row: { gap: 6, padding: SHELL_PADDING, alignItems: 'center' },
   swatch: {
     width: SWATCH_W,
     height: SWATCH_H,
@@ -124,3 +126,15 @@ const styles = StyleSheet.create({
 
 /** How far the floating control sits inside the picture's corner. */
 export const PICKER_INSET = layout.gap - 4;
+
+/** The corner of the picture the closed control covers, in the frame's points. */
+export function pickerRect(box: Size): Rect {
+  const width = SWATCH_W + 2 * (SHELL_PADDING + SHELL_BORDER);
+  const height = SWATCH_H + 2 * (SHELL_PADDING + SHELL_BORDER);
+  return {
+    x: box.width - PICKER_INSET - width,
+    y: box.height - PICKER_INSET - height,
+    width,
+    height,
+  };
+}

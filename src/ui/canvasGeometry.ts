@@ -69,7 +69,7 @@ export function clampScale(scale: number): number {
  * How far a drag may travel and still count as a tap.
  *
  * Generous on purpose. She holds a sticker, means to let go, and her hand
- * moves — that has to place one in the middle rather than do nothing at all.
+ * moves — that has to place one just as a tap does rather than do nothing.
  */
 export const TAP_SLOP = 12;
 
@@ -245,7 +245,7 @@ export function normalise(
 }
 
 /**
- * The middle of what she can *see*, where a tap drops one.
+ * The middle of what she can *see*, which is where a tap starts looking.
  *
  * Not the middle of the picture: zoomed into a corner, a sticker landing in
  * the true centre lands somewhere off screen, which reads as the tap having
@@ -260,10 +260,97 @@ export function visibleCentre(box: Size, view: Viewport = FIT): Point {
   };
 }
 
+/** What `openSpot` needs to know about a sticker already on the picture. */
+export interface Placed extends Point {
+  readonly scale: number;
+}
+
+/**
+ * How far apart two stickers have to be before neither is in the other's way,
+ * as a multiple of touching. A little over one, so the picture a row of taps
+ * makes looks scattered on rather than packed into a grid.
+ */
+const ELBOW_ROOM = 1.1;
+
+/**
+ * Where a tapped sticker goes: the open spot nearest the middle of what she
+ * can see.
+ *
+ * It was always the middle itself, and so the second tap put a sticker exactly
+ * on top of the first. Nothing on screen changed, so she tapped again, and
+ * found a stack of them the first time she moved one. **Every tap has to be
+ * seen to do something**, and that is the only thing this is for.
+ *
+ * Spots are scored by how *crowded* they are rather than sorted into free and
+ * taken, because a full picture still has to answer. Each sticker laid on a
+ * spot makes that spot worse, so taps keep moving around the picture forever
+ * instead of settling into one new pile.
+ *
+ * `avoid` is whatever floats over the picture, in points from the frame's own
+ * corner: a sticker that lands underneath a control has also done nothing.
+ */
+export function openSpot(
+  box: Size,
+  placed: readonly Placed[],
+  view: Viewport = FIT,
+  avoid: Rect | null = null,
+): Point {
+  'worklet';
+  const centre = visibleCentre(box, view);
+  if (box.width <= 0 || box.height <= 0) return centre;
+
+  // Worked out in picture points, so a sticker is the same size both ways.
+  const size = stickerSizeFor(box);
+  // As far from the middle as a sticker can go with all of it still in sight.
+  const reachX = Math.max(0, (box.width / view.zoom - size) / 2);
+  const reachY = Math.max(0, (box.height / view.zoom - size) / 2);
+  // Half-sticker steps: whole ones would leave the gaps between stickers she
+  // has placed by hand looking full.
+  const stepsX = Math.max(1, Math.round(reachX / (size / 2)));
+  const stepsY = Math.max(1, Math.round(reachY / (size / 2)));
+
+  let best = centre;
+  let bestCrowding = Infinity;
+  let bestDistance = Infinity;
+  for (let row = -stepsY; row <= stepsY; row++) {
+    for (let col = -stepsX; col <= stepsX; col++) {
+      const dx = (col / stepsX) * reachX;
+      const dy = (row / stepsY) * reachY;
+      const onScreen = {
+        x: box.width / 2 + dx * view.zoom,
+        y: box.height / 2 + dy * view.zoom,
+      };
+      if (hitTest(avoid, onScreen.x, onScreen.y)) continue;
+
+      const x = centre.x * box.width + dx;
+      const y = centre.y * box.height + dy;
+      let crowding = 0;
+      for (const other of placed) {
+        const room = ((size + size * other.scale) / 2) * ELBOW_ROOM;
+        const gap = Math.hypot(x - other.x * box.width, y - other.y * box.height);
+        const overlap = Math.max(0, 1 - gap / room);
+        // Climbs steeply as the two line up, so brushing several stickers
+        // always beats sitting squarely on one. Added up plainly, a corner with
+        // one sticker in it scored better than any gap in the middle, and a
+        // full picture grew its pile there instead.
+        crowding += overlap / (1.01 - overlap);
+      }
+
+      const distance = Math.hypot(dx, dy);
+      if (crowding < bestCrowding || (crowding === bestCrowding && distance < bestDistance)) {
+        best = { x: x / box.width, y: y / box.height };
+        bestCrowding = crowding;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
 /** What a drag that started in the tray meant, where it ended. */
 export type TrayDrop =
   | { readonly kind: 'canvas'; readonly x: number; readonly y: number }
-  | { readonly kind: 'middle' }
+  | { readonly kind: 'tap' }
   | { readonly kind: 'nothing' };
 
 export function resolveTrayDrop(args: {
@@ -283,7 +370,7 @@ export function resolveTrayDrop(args: {
   // A gesture that barely moved is a tap, wherever the long-press timer
   // happened to fire. Without this, holding a sticker and letting go where you
   // picked it up is a null event, which reads as the app ignoring her.
-  if (args.travelled < TAP_SLOP) return { kind: 'middle' };
+  if (args.travelled < TAP_SLOP) return { kind: 'tap' };
   return { kind: 'nothing' };
 }
 

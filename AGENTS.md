@@ -462,8 +462,17 @@ a week, and over the corner it costs a thumbnail.
 - **Every drop undoes the viewport, in exactly one place** (`normalise`). A
   placement is stored against the *picture*, never against however she happened
   to be looking at it when she let go. `visibleCentre` is the same rule for
-  tap-to-drop: the middle of what she can see, because zoomed into a corner the
+  tap-to-place: the middle of what she can see, because zoomed into a corner the
   true centre is off screen and the tap reads as a miss.
+- **A tapped sticker goes to the open spot nearest that middle** (`openSpot`),
+  never to the middle regardless. Always the middle meant the second tap landed
+  exactly on the first and nothing on screen changed, so she tapped again and
+  built a pile she never asked for. Every tap has to be *seen* to do something.
+  Spots are scored by crowding rather than sorted into free and taken, so a full
+  picture still answers each tap somewhere new, and the corner under the ground
+  picker is skipped because a sticker hidden by a control has done nothing too.
+  It reads the placements from the store, not the render, so two quick taps
+  cannot both pick the same spot.
 - **The floating picker is a sibling of the canvas, not a child of it.** Same
   reason the board's overlays sit next to `Board` rather than inside
   `BoardFrame`: the canvas clips, and everything inside it rides the viewport
