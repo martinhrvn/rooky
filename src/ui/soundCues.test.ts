@@ -4,19 +4,31 @@ import { describe, expect, it } from 'vitest';
 
 import { parseFen } from '../chess/board';
 import { parseSquare } from '../chess/types';
-import { SOUND_NAMES, moveSound, starNote } from './soundCues';
+import { RECORDINGS, moveSound, recordingFor, starNote } from './soundCues';
+
+const FILES: string[] = Object.values(RECORDINGS).flat();
 
 describe('the sound files', () => {
-  it('has exactly one for every name', () => {
+  it('has exactly one for every recording', () => {
     // A name with no file breaks the bundle; a file with no name ships unheard.
     const files = readdirSync('assets/sounds').sort();
-    expect(files).toEqual(SOUND_NAMES.map((name) => `${name}.wav`).sort());
+    expect(files).toEqual(FILES.map((name) => `${name}.wav`).sort());
   });
 
   it('names no two that Android would file as the same resource', () => {
     // Release builds lowercase the name and drop everything but [a-z0-9_].
-    const resources = SOUND_NAMES.map((n) => n.toLowerCase().replace(/[^a-z0-9_]/g, ''));
-    expect(new Set(resources).size).toBe(SOUND_NAMES.length);
+    const resources = FILES.map((n) => n.toLowerCase().replace(/[^a-z0-9_]/g, ''));
+    expect(new Set(resources).size).toBe(FILES.length);
+  });
+});
+
+describe('recordings', () => {
+  it('takes turns, so no two moves running sound the same', () => {
+    expect([0, 1, 2, 3].map((n) => recordingFor('move', n))).toEqual(['move1', 'move2', 'move3', 'move1']);
+  });
+
+  it('repeats the only one a sound has', () => {
+    expect([0, 1].map((n) => recordingFor('award', n))).toEqual(['award', 'award']);
   });
 });
 

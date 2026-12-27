@@ -136,12 +136,17 @@ nothing pastel — the palette was pastel once and read as a toddler's toy.
 | | |
 |---|---|
 | **Files** | every sound in the app |
-| **Origin** | Synthesised by `scripts/build-sounds.mjs`, with no samples |
-| **Licence** | Ours, under the app's MIT licence |
+| **Origin** | Mixed by `scripts/build-sounds.mjs` from the recordings in `scripts/sound-samples/` |
+| **Recordings** | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE), by Versilian Studios / Sam Gossner and Ivy Audio / Simon Dalzell |
+| **Licence** | CC0 1.0 for the recordings; the mixes are ours, under the app's MIT licence |
 
-No third-party obligation, and nothing to credit. **Edit the script and re-run
-it; never touch the files by hand** — the next run reverts anything done to
-them. They are uncompressed on purpose; `src/ui/sounds.ts` says why.
+CC0, so no obligation. Its readme *asks* for a credit, which this is. The
+recordings are the library's harp, glockenspiel, marimba, slit drum, wood clicks
+and bell tree: mixed to mono, high-passed, trimmed to start on the hit, faded
+and normalised, and otherwise as recorded. They are not in the app bundle.
+
+**Edit the script and re-run it; never touch the files by hand** — the next run
+reverts anything done to them. They are uncompressed on purpose; `src/ui/sounds.ts` says why.
 
 ## What is deliberately *not* used
 

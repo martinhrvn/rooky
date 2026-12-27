@@ -1,7 +1,7 @@
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 import { useProgress } from '../progress/store';
-import type { SoundName } from './soundCues';
+import { type Recording, type SoundName, recordingFor } from './soundCues';
 
 /**
  * The app's voice: short sounds, fired and forgotten.
@@ -11,11 +11,14 @@ import type { SoundName } from './soundCues';
  *
  * Uncompressed WAVs on purpose. A compressed file takes a hardware decoder for
  * as long as its player lives, a cheap Android phone has only a handful, and
- * every one of these stays loaded. They are 336 kB between them.
+ * every one of these stays loaded. They are 1.3 MB between them.
  */
-const SOURCES: Record<SoundName, number> = {
-  move: require('../../assets/sounds/move.wav'),
-  take: require('../../assets/sounds/take.wav'),
+const SOURCES: Record<Recording, number> = {
+  move1: require('../../assets/sounds/move1.wav'),
+  move2: require('../../assets/sounds/move2.wav'),
+  move3: require('../../assets/sounds/move3.wav'),
+  take1: require('../../assets/sounds/take1.wav'),
+  take2: require('../../assets/sounds/take2.wav'),
   star1: require('../../assets/sounds/star1.wav'),
   star2: require('../../assets/sounds/star2.wav'),
   star3: require('../../assets/sounds/star3.wav'),
@@ -28,11 +31,14 @@ const SOURCES: Record<SoundName, number> = {
   peel: require('../../assets/sounds/peel.wav'),
 };
 
-/** One player per sound, kept for the life of the app. Null until `loadSounds`. */
-let players: Record<SoundName, AudioPlayer> | null = null;
+/** One player per recording, kept for the life of the app. Null until `loadSounds`. */
+let players: Record<Recording, AudioPlayer> | null = null;
 
-/** Sounds that have been played, and so have to be wound back before the next time. */
-const played = new Set<SoundName>();
+/** Recordings that have been played, and so have to be wound back before the next time. */
+const played = new Set<Recording>();
+
+/** How often each sound has been heard, which is what picks the next recording of it. */
+const heard = new Map<SoundName, number>();
 
 /**
  * Gets every sound ready, so the first move of the day is not the one that
@@ -49,7 +55,7 @@ export function loadSounds(): void {
     }).catch(() => {});
     players = Object.fromEntries(
       Object.entries(SOURCES).map(([name, source]) => [name, createAudioPlayer(source)]),
-    ) as Record<SoundName, AudioPlayer>;
+    ) as Record<Recording, AudioPlayer>;
   } catch {
     // No audio on this device. The app is complete without it.
   }
@@ -58,10 +64,13 @@ export function loadSounds(): void {
 /** Fire and forget — a missing speaker must never break a move. */
 export function playSound(name: SoundName): void {
   if (!players || !useProgress.getState().soundOn) return;
-  const player = players[name];
+  const nth = heard.get(name) ?? 0;
+  heard.set(name, nth + 1);
+  const recording = recordingFor(name, nth);
+  const player = players[recording];
   try {
-    if (!played.has(name)) {
-      played.add(name);
+    if (!played.has(recording)) {
+      played.add(recording);
       player.play();
       return;
     }

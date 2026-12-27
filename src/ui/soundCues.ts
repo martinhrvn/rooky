@@ -3,28 +3,37 @@ import { pieceAt } from '../chess/board';
 import type { Move } from '../game/types';
 
 /**
- * Which sound a moment makes. Pure, so it is tested without a speaker; the
- * playing is in `sounds.ts`.
+ * Which sound a moment makes, and the recordings each one has. Pure, so it is
+ * tested without a speaker; the playing is in `sounds.ts`.
  *
- * Every name here is a file in `assets/sounds/`, drawn by
- * `scripts/build-sounds.mjs`.
+ * Every recording here is a file in `assets/sounds/`, mixed by
+ * `scripts/build-sounds.mjs`. The two that happen all day long have several,
+ * played in turn: the same knock a hundred times running sounds like a
+ * machine, and a real board never makes one twice.
  */
-export const SOUND_NAMES = [
-  'move',
-  'take',
-  'star1',
-  'star2',
-  'star3',
-  'star4',
-  'star5',
-  'wave',
-  'award',
-  'sticker',
-  'stick',
-  'peel',
-] as const;
+export const RECORDINGS = {
+  move: ['move1', 'move2', 'move3'],
+  take: ['take1', 'take2'],
+  star1: ['star1'],
+  star2: ['star2'],
+  star3: ['star3'],
+  star4: ['star4'],
+  star5: ['star5'],
+  wave: ['wave'],
+  award: ['award'],
+  sticker: ['sticker'],
+  stick: ['stick'],
+  peel: ['peel'],
+} as const satisfies Record<string, readonly string[]>;
 
-export type SoundName = (typeof SOUND_NAMES)[number];
+export type SoundName = keyof typeof RECORDINGS;
+export type Recording = (typeof RECORDINGS)[SoundName][number];
+
+/** Which recording to play the `nth` time a sound is heard, counting from 0. */
+export function recordingFor(name: SoundName, nth: number): Recording {
+  const all: readonly Recording[] = RECORDINGS[name];
+  return all[nth % all.length];
+}
 
 const STAR_NOTES = ['star1', 'star2', 'star3', 'star4', 'star5'] as const satisfies readonly SoundName[];
 
