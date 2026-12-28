@@ -375,7 +375,8 @@ catalogue and every pure part of it; nothing there imports React or the store.
 
 Short knocks and chimes, no music. `src/ui/soundCues.ts` decides which sound a
 moment makes (pure, tested), `src/ui/sounds.ts` plays it, and
-`scripts/build-sounds.mjs` draws every one of them from scratch.
+`scripts/build-sounds.mjs` mixes every one of them from the CC0 recordings in
+`scripts/sound-samples/`.
 
 - **There is no sound for a mistake.** Sound follows the rule the haptics
   already had: it means "that happened", never "that was wrong". A tap that
@@ -383,10 +384,17 @@ moment makes (pure, tested), `src/ui/sounds.ts` plays it, and
   adds nothing to the move that lost it, and a capture is the same two knocks
   whether she takes or is taken. A sad noise would be the red cross this app
   does not have.
-- **Two instruments: wood and a marimba.** Wood is a piece meeting the board (or
-  a toy its plank), the marimba is something earned. A sticker is neither and
-  gets its own small pop. Buttons are silent, or the sounds that mean something
-  would be lost among the ones that do not.
+- **Real instruments, layered, never bare tones.** They were drawn from sine
+  waves once and sounded plain. An earned note is now marimba, harp and
+  glockenspiel struck together, throwing a few sparks up the scale after it,
+  with a little room round the lot. A new sound is built from the same pieces
+  (`knock`, `chime`, `sparks`, `dust`).
+- **Two families: wood and the toy orchestra.** Wood is a piece meeting the
+  board (or a toy its plank), the orchestra is something earned. A sticker is
+  neither and gets its own small pop. Buttons are silent, or the sounds that
+  mean something would be lost among the ones that do not.
+- **What happens all day has several recordings, played in turn**
+  (`RECORDINGS`). One knock repeated a hundred times is a machine.
 - **Every pitched note is from one C major pentatonic scale**, because the
   stars, an achievement and the sticker can all sound over each other. A new
   one from outside the scale will clash on a screen nobody thought to test.
